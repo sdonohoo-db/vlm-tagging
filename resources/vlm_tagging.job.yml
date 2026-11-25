@@ -1,0 +1,77 @@
+resources:
+  jobs:
+    vlm_tagging:
+      name: vlm_tagging
+      description: Index videos, optionally register the Qwen VLM, describe videos on Serverless GPU, and classify descriptions into taxonomy labels.
+      performance_target: PERFORMANCE_OPTIMIZED
+      tags:
+        project: vlm_tagging
+
+      # Job parameters are pushed to every notebook task and override matching widgets.
+      parameters:
+        - name: CATALOG
+          default: ${var.catalog}
+        - name: SCHEMA
+          default: ${var.schema}
+        - name: VOLUME
+          default: ${var.volume}
+        - name: HF_MODEL_ID
+          default: Qwen/Qwen2.5-VL-32B-Instruct
+        - name: MODEL_NAME
+          default: qwen2_5_vl-32b
+        - name: MODEL_ALIAS
+          default: production
+        - name: LLM_ENDPOINT
+          default: ${var.llm_endpoint}
+        - name: register_model
+          default: "false"   # set to "true" to run the one-time model download + registration
+
+      # Use the Databricks AI v6 workspace base environment so the GPU task receives
+      # the tested CUDA, PyTorch, Ray, vLLM, and Transformers stack as one environment.
+      environments:
+        - environment_key: gpu
+          spec:
+            base_environment: ${var.gpu_base_environment}
+            dependencies:
+              - av==14.0.1
+
+      tasks:
+        - task_key: index_videos
+          notebook_task:
+            notebook_path: "../src/00 - Index Videos.py"
+
+        - task_key: check_register_model
+          depends_on:
+            - task_key: index_videos
+          condition_task:
+            op: EQUAL_TO
+            left: "{{job.parameters.register_model}}"
+            right: "true"
+
+        - task_key: register_model
+          depends_on:
+            - task_key: check_register_model
+              outcome: "true"
+          notebook_task:
+            notebook_path: "../src/01 - Register Qwen Model.py"
+
+        - task_key: describe_videos
+          depends_on:
+            - task_key: index_videos
+            - task_key: register_model
+          # Runs whether register_model was skipped (excluded) or succeeded.
+          run_if: NONE_FAILED
+          notebook_task:
+            notebook_path: "../src/02 - Describe Videos.py"
+          environment_key: gpu
+          compute:
+            hardware_accelerator: ${var.gpu_accelerator}
+          max_retries: 0
+          retry_on_timeout: false
+          timeout_seconds: 3600
+
+        - task_key: classify_labels
+          depends_on:
+            - task_key: describe_videos
+          notebook_task:
+            notebook_path: "../src/03 - Classify Taxonomy Labels.py"

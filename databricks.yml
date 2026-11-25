@@ -1,0 +1,36 @@
+# Declarative Automation Bundle for the VLM video tagging workflow:
+# index videos -> (optional) register model -> describe on Serverless GPU -> classify labels.
+bundle:
+  name: vlm_tagging
+
+include:
+  - resources/*.yml
+
+# These workspace-specific values intentionally have no defaults. Supply them with
+# --var, BUNDLE_VAR_* environment variables, or target-specific variable overrides.
+variables:
+  catalog:
+    description: Required Unity Catalog catalog for videos, the registered model, and output tables
+  schema:
+    description: Required schema for videos, the registered model, and output tables
+  volume:
+    description: Required Unity Catalog volume containing the source MP4 files
+  gpu_base_environment:
+    description: Required workspace base-environment path containing Ray, vLLM, Transformers, PyTorch, and CUDA
+  gpu_accelerator:
+    description: Required serverless GPU accelerator, such as GPU_1xH100
+  llm_endpoint:
+    description: Required Foundation Model API endpoint used for taxonomy classification
+
+targets:
+  dev:
+    default: true
+    mode: development
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
