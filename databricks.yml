@@ -6,8 +6,8 @@ bundle:
 include:
   - resources/*.yml
 
-# These workspace-specific values intentionally have no defaults. Supply them with
-# --var, BUNDLE_VAR_* environment variables, or target-specific variable overrides.
+# Environment-specific data and service values intentionally have no defaults.
+# The tested AI environment and accelerator are explicit defaults.
 variables:
   catalog:
     description: Required Unity Catalog catalog for videos, the registered model, and output tables
@@ -16,11 +16,19 @@ variables:
   volume:
     description: Required Unity Catalog volume containing the source MP4 files
   gpu_base_environment:
-    description: Required workspace base-environment path containing Ray, vLLM, Transformers, PyTorch, and CUDA
+    description: Workspace base environment containing Ray, vLLM, Transformers, PyTorch, and CUDA
+    default: workspace-base-environments/databricks_ai_v6
   gpu_accelerator:
-    description: Required serverless GPU accelerator, such as GPU_1xH100
+    description: Serverless GPU accelerator supported by both the target workspace and Jobs/DAB schema
+    default: GPU_1xH100
   llm_endpoint:
     description: Required Foundation Model API endpoint used for taxonomy classification
+  tensor_parallel:
+    description: Number of GPUs used by each vLLM model replica
+    default: "1"
+  quantization:
+    description: vLLM quantization mode; use fp8 for the tested Qwen2.5-VL-32B configuration
+    default: fp8
 
 targets:
   dev:

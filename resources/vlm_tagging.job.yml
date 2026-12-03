@@ -23,6 +23,10 @@ resources:
           default: production
         - name: LLM_ENDPOINT
           default: ${var.llm_endpoint}
+        - name: TENSOR_PARALLEL
+          default: ${var.tensor_parallel}
+        - name: QUANTIZATION
+          default: ${var.quantization}
         - name: register_model
           default: "false"   # set to "true" to run the one-time model download + registration
 
